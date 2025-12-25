@@ -1,0 +1,32 @@
+## Basic configuration - 完美训练配置
+## 50轮训练，优化参数以获得最佳效果
+
+style_image: img/impressionist.jpg # targeted style image (Impressionist painting)
+naming: "impressionist_perfect" # the name of this model. Determine the path to save checkpoint and events file.
+model_path: models  # root path to save checkpoint and events file. The final path would be <model_path>/<naming>
+
+## Data path
+data_path: "数据集/trainA/"  # path to content images (real-world images)
+
+## Weight of the loss - 平衡权重配置（修复内容丢失问题）
+content_weight: 2.0  # weight for content features loss (提高内容权重，确保主体清晰可见)
+style_weight: 180.0  # weight for style features loss (降低风格权重，避免覆盖内容)
+tv_weight: 0.0  # weight for total variation loss (禁用TV损失，避免过度平滑导致模糊)
+
+## The size, the iter number to run
+image_size: 256  # image size for training (256提供良好的质量和速度平衡，512会更好但慢4倍)
+batch_size: 2  # batch size (保持2以确保GPU内存充足)
+epoch: 50  # number of epochs to train (50轮充分训练，确保模型完美收敛)
+
+## Loss Network
+loss_model: "vgg_16"
+content_layers:  # use these layers for content loss
+  - "vgg_16/conv3/conv3_3"
+style_layers:  # use these layers for style loss
+  - "vgg_16/conv1/conv1_2"
+  - "vgg_16/conv2/conv2_2"
+  - "vgg_16/conv3/conv3_3"
+  - "vgg_16/conv4/conv4_3"
+checkpoint_exclude_scopes: "vgg_16/fc"  # we only use the convolution layers, so ignore fc layers.
+loss_model_file: "pretrained/vgg_16.ckpt"  # the path to the checkpoint
+

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI风格迁移 - 艺术风格转换</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎨 AI风格迁移</h1>
+            <p class="subtitle">将您的照片转换为各种艺术风格</p>
+        </header>
+
+        <main>
+            <div class="upload-section">
+                <div class="upload-box" id="uploadBox">
+                    <input type="file" id="imageInput" accept="image/*" style="display: none;">
+                    <div class="upload-content">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <p>点击或拖拽图片到此处上传</p>
+                        <p class="upload-hint">支持 JPG、PNG、GIF、BMP 格式，最大 16MB</p>
+                    </div>
+                </div>
+                
+                <div class="preview-section" id="previewSection" style="display: none;">
+                    <div class="image-preview">
+                        <div class="preview-header">
+                            <h3>原图预览</h3>
+                            <button type="button" id="removeImageBtn" class="btn-remove" title="删除图片">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                                </svg>
+                                删除
+                            </button>
+                        </div>
+                        <img id="previewImage" alt="预览图片">
+                    </div>
+                </div>
+            </div>
+
+            <div class="model-selection">
+                <h2>选择风格模型</h2>
+                <div class="model-grid" id="modelGrid">
+                    {% for model in models %}
+                    <div class="model-card" data-model-id="{{ model.id }}">
+                        <input type="radio" name="model" id="model-{{ model.id }}" value="{{ model.id }}" {% if loop.first %}checked{% endif %}>
+                        <label for="model-{{ model.id }}">
+                            <div class="model-name">{{ model.name }}</div>
+                            <div class="model-desc">{{ model.description }}</div>
+                        </label>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="action-section">
+                <button id="transferBtn" class="btn btn-primary" disabled>
+                    <span class="btn-text">✨ 开始转换</span>
+                    <span class="btn-loading" style="display: none;">
+                        <span class="spinner"></span>
+                        处理中，请稍候...
+                    </span>
+                </button>
+                <div class="processing-info" id="processingInfo" style="display: none;">
+                    <p>正在应用风格转换，通常需要 2-5 秒...</p>
+                </div>
+            </div>
+
+            <div class="result-section" id="resultSection" style="display: none;">
+                <h2>转换结果</h2>
+                <div class="result-container">
+                    <div class="comparison-grid">
+                        <div class="comparison-item">
+                            <h3>原图</h3>
+                            <img id="originalImage" alt="原图">
+                        </div>
+                        <div class="comparison-item">
+                            <h3>风格化结果</h3>
+                            <img id="resultImage" alt="转换结果">
+                        </div>
+                    </div>
+                    <div class="result-actions">
+                        <a id="downloadBtn" class="btn btn-primary" download>
+                            <span>⬇️ 下载图片</span>
+                        </a>
+                        <button id="resetBtn" class="btn btn-secondary">🔄 重新开始</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="error-message" id="errorMessage" style="display: none;"></div>
+        </main>
+
+        <footer>
+            <p>基于 TensorFlow 快速风格迁移技术</p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
+
+

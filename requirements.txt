@@ -1,0 +1,22 @@
+# Fast Neural Style Transfer Requirements
+# Python 3.6-3.10 recommended
+
+# Core dependencies
+tensorflow>=1.0,<2.0  # TensorFlow 1.x (this project uses TF 1.x API)
+# Alternative for TensorFlow 2.x compatibility:
+# tensorflow==1.15.0  # Last stable version of TF 1.x
+# tf-slim  # Required for TensorFlow 2.x compatibility
+
+pyyaml>=3.12  # For reading YAML configuration files
+
+# Image processing
+numpy>=1.14.0  # Usually comes with TensorFlow
+pillow>=5.0.0  # For image processing
+
+# Web application
+flask>=2.0.0  # Web framework for the style transfer web app
+werkzeug>=2.0.0  # WSGI utilities (usually comes with Flask)
+
+# Optional but recommended
+# tf-slim  # For TensorFlow 2.x compatibility (install if using TF 2.x)
+

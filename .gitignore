@@ -1,0 +1,114 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual Environment
+venv/
+env/
+ENV/
+.venv/
+venv.bak/
+env.bak/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+*.lnk
+
+# 临时文件和生成文件
+generated/
+!generated/.gitkeep
+uploads/
+!uploads/.gitkeep
+*.tmp
+*.temp
+nul
+
+# 模型文件（占用空间大，不提交）
+models/**/*.ckpt*
+models/**/*.ckpt-done
+models/**/*.meta
+models/**/checkpoint
+models/**/events.out.tfevents.*
+dist/models/**/*.ckpt*
+dist/models/**/*.ckpt-done
+dist/models/**/*.meta
+dist/models/**/checkpoint
+dist/models/**/events.out.tfevents.*
+
+# 预训练模型（占用空间大）
+pretrained/**/*.ckpt*
+pretrained/**/*.ckpt
+
+# 数据集（占用空间大，不提交）
+数据集/
+数据集/**/*.jpg
+数据集/**/*.png
+数据集/**/*.jpeg
+!数据集/.gitkeep
+
+# 构建文件
+build/
+dist/
+*.spec
+*.pkg
+*.exe
+*.app
+
+# 日志文件
+*.log
+*.log.*
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+
+# 测试结果
+test_results/
+scene_test_results/
+
+# 隐私和敏感文件
+*.key
+*.pem
+*.p12
+*.pfx
+*.secret
+*.env
+.env
+.env.local
+config.local.*
+secrets.yaml
+secrets.yml
+
+# 备份文件
+*.bak
+*.backup
+*~
+
+# 压缩文件（如果包含大文件）
+*.zip
+*.tar
+*.tar.gz
+*.rar
+*.7z
+
+# 其他
+*.cache
+.cache/
+*.lock
