@@ -2,6 +2,26 @@
 let selectedFile = null;
 let previewImageUrl = null;
 
+// 页面加载时检查模型列表
+document.addEventListener('DOMContentLoaded', async () => {
+    // 尝试从API获取模型列表（如果模板中没有模型）
+    const modelGrid = document.getElementById('modelGrid');
+    if (!modelGrid || modelGrid.children.length === 0) {
+        try {
+            const response = await fetch('/api/models');
+            const data = await response.json();
+            if (data.models && data.models.length > 0) {
+                console.log('Loaded models from API:', data.models.length);
+                // 可以在这里动态创建模型选项
+            } else {
+                console.warn('No models available');
+            }
+        } catch (error) {
+            console.error('Failed to load models:', error);
+        }
+    }
+});
+
 // DOM元素
 const uploadBox = document.getElementById('uploadBox');
 const imageInput = document.getElementById('imageInput');

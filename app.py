@@ -49,6 +49,9 @@ def allowed_file(filename):
 def index():
     """主页"""
     models = sts.get_available_models()
+    logger.info(f'Available models count: {len(models)}')
+    if len(models) == 0:
+        logger.warning('No models found! Check models directory.')
     return render_template('index.html', models=models)
 
 
@@ -56,6 +59,7 @@ def index():
 def get_models():
     """获取可用模型列表"""
     models = sts.get_available_models()
+    logger.info(f'API: Available models count: {len(models)}')
     return jsonify({'models': models})
 
 
@@ -82,9 +86,26 @@ def transfer():
         # 获取模型路径
         model_path = sts.get_model_path(model_id)
         if not model_path:
+            logger.error(f'Model not found: {model_id}')
             return jsonify({'error': f'模型不存在: {model_id}'}), 404
         
-        if not os.path.exists(model_path):
+        # 检查模型文件是否存在（支持多种格式）
+        model_exists = False
+        if os.path.exists(model_path + '.ckpt-done'):
+            model_exists = True
+        elif os.path.exists(model_path + '.ckpt-0'):
+            model_exists = True
+        elif os.path.exists(model_path + '.ckpt'):
+            model_exists = True
+        elif os.path.exists(model_path):
+            model_exists = True
+        elif os.path.isdir(model_path):
+            # 目录形式，检查是否有检查点文件
+            checkpoint_files = [f for f in os.listdir(model_path) if f.startswith('fast-style-model.ckpt-')]
+            model_exists = len(checkpoint_files) > 0
+        
+        if not model_exists:
+            logger.error(f'Model file not found: {model_path}')
             return jsonify({'error': f'模型文件不存在: {model_path}'}), 404
         
         logger.info(f'Processing image with model: {model_id}')
@@ -134,8 +155,27 @@ def transfer_base64():
         
         # 获取模型路径
         model_path = sts.get_model_path(model_id)
-        if not model_path or not os.path.exists(model_path):
+        if not model_path:
+            logger.error(f'Model not found: {model_id}')
             return jsonify({'error': f'模型不存在: {model_id}'}), 404
+        
+        # 检查模型文件是否存在（支持多种格式）
+        model_exists = False
+        if os.path.exists(model_path + '.ckpt-done'):
+            model_exists = True
+        elif os.path.exists(model_path + '.ckpt-0'):
+            model_exists = True
+        elif os.path.exists(model_path + '.ckpt'):
+            model_exists = True
+        elif os.path.exists(model_path):
+            model_exists = True
+        elif os.path.isdir(model_path):
+            checkpoint_files = [f for f in os.listdir(model_path) if f.startswith('fast-style-model.ckpt-')]
+            model_exists = len(checkpoint_files) > 0
+        
+        if not model_exists:
+            logger.error(f'Model file not found: {model_path}')
+            return jsonify({'error': f'模型文件不存在: {model_path}'}), 404
         
         logger.info(f'Processing image with model: {model_id}')
         
@@ -170,10 +210,15 @@ if __name__ == '__main__':
     print("=" * 60)
     print("风格迁移Web应用")
     print("=" * 60)
-    print("\n可用模型:")
+    print("\n检查可用模型...")
     models = sts.get_available_models()
-    for model in models:
-        print(f"  - {model['name']}: {model['path']}")
+    if len(models) > 0:
+        print(f"\n✓ 找到 {len(models)} 个可用模型:")
+        for model in models:
+            print(f"  - {model['name']} ({model['id']})")
+    else:
+        print("\n⚠ 警告: 未找到任何可用模型！")
+        print("  请检查 models 目录是否存在并包含模型文件")
     print("\n启动Web服务器...")
     print("访问 http://localhost:5000 使用应用")
     print("=" * 60)

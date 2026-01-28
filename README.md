@@ -57,7 +57,17 @@ Stylization Transfer System/
 - CUDA（GPU推荐，可选）
 - 其他依赖见 `requirements.txt`
 
-## 快速开始
+
+
+## 本地快速开始
+
+**加载虚拟环境后，直接python app.py 便会自动启动模型服务 ，我已经训练完模型。直接调用即可 。模型存放在model文件夹下 。**
+
+
+
+
+
+## 远程仓库快速开始
 
 ### 1. 克隆项目
 
@@ -144,7 +154,49 @@ python app.py
 
 然后在浏览器中访问 `http://localhost:5000`
 
-### 7. 场景模型测试
+### 7. 打包为可执行文件（EXE）
+
+使用 PyInstaller 将应用打包为独立的可执行文件：
+
+**重要提示：** 建议使用 Python 3.10 虚拟环境进行打包，以避免兼容性问题。
+
+**Windows (Python 3.10):**
+```bash
+# 方法一：使用Python 3.10专用打包脚本（推荐）
+build_exe_py310.bat
+
+# 方法二：使用通用打包脚本
+build_exe.bat
+
+# 方法三：手动打包（在虚拟环境中）
+venv\Scripts\activate
+pip install pyinstaller
+pyinstaller app.spec --clean --noconfirm
+```
+
+**确保使用Python 3.10虚拟环境：**
+```bash
+# 创建Python 3.10虚拟环境
+python3.10 -m venv venv
+# 或
+py -3.10 -m venv venv
+
+# 激活虚拟环境
+venv\Scripts\activate
+
+# 安装依赖
+pip install -r requirements.txt
+pip install pyinstaller
+```
+
+打包完成后：
+1. 进入 `dist` 目录
+2. 确保 `models/` 目录已复制到 `dist` 目录
+3. 双击 `风格迁移Web应用.exe` 运行
+
+**详细说明请参考：** [README_EXE.md](README_EXE.md)
+
+### 8. 场景模型测试
 
 测试不同场景下模型的性能表现：
 
@@ -258,6 +310,4 @@ tensorboard --logdir models/your_style/
 
 ## 更新日志
 
-- 2024: 添加场景测试功能
-- 2024: 优化模型路径配置
-- 2024: 添加批量测试脚本
+- 2025-12 成功跑通训练

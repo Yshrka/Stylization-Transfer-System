@@ -47,6 +47,15 @@
 
             <div class="model-selection">
                 <h2>选择风格模型</h2>
+                {% if models|length == 0 %}
+                <div class="error-message" style="display: block; margin: 20px 0;">
+                    <p style="color: #e74c3c; font-weight: bold;">⚠️ 未找到模型文件！</p>
+                    <p>请确保 models 目录与 exe 文件在同一目录下，并且包含模型文件。</p>
+                    <p style="margin-top: 10px; font-size: 0.9em; color: #666;">
+                        当前路径: <span id="currentPath"></span>
+                    </p>
+                </div>
+                {% else %}
                 <div class="model-grid" id="modelGrid">
                     {% for model in models %}
                     <div class="model-card" data-model-id="{{ model.id }}">
@@ -58,6 +67,7 @@
                     </div>
                     {% endfor %}
                 </div>
+                {% endif %}
             </div>
 
             <div class="action-section">

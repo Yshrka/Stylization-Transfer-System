@@ -58,11 +58,51 @@ _model_lock = threading.Lock()
 def get_model_session(model_file):
     """
     获取或创建模型会话（使用缓存机制避免重复加载）
+    
+    Args:
+        model_file: 模型文件路径（检查点基础路径，不含扩展名）
+                   例如: /path/to/fast-style-model.ckpt
     """
+    # 确保路径是绝对路径
     model_file = os.path.abspath(model_file)
     
+    # 检查模型文件是否存在（尝试查找.ckpt, .ckpt-done, 或目录）
+    model_exists = False
+    if os.path.exists(model_file + '.ckpt-done'):
+        model_exists = True
+        model_file = model_file + '.ckpt-done'
+    elif os.path.exists(model_file + '.ckpt-0'):
+        model_exists = True
+        model_file = model_file + '.ckpt-0'
+    elif os.path.exists(model_file + '.ckpt'):
+        model_exists = True
+        model_file = model_file + '.ckpt'
+    elif os.path.exists(model_file):
+        model_exists = True
+    elif os.path.isdir(model_file):
+        # 目录形式，查找检查点文件
+        checkpoint_files = [f for f in os.listdir(model_file) if f.startswith('fast-style-model.ckpt-') and not f.endswith('.meta')]
+        if checkpoint_files:
+            model_file = os.path.join(model_file, checkpoint_files[0].rsplit('.', 1)[0])  # 移除扩展名
+            model_exists = True
+    
+    if not model_exists:
+        raise FileNotFoundError(f'Model file not found: {model_file}')
+    
+    # 如果路径以.ckpt-done结尾，转换为.ckpt
+    if model_file.endswith('.ckpt-done'):
+        model_file = model_file[:-5]
+    # 如果路径以.ckpt-0结尾，移除-0部分
+    elif model_file.endswith('.ckpt-0'):
+        model_file = model_file[:-2]
+    
+    # 使用规范化后的路径作为缓存键
+    cache_key = model_file
+    
     with _model_lock:
-        if model_file not in _model_sessions:
+        if cache_key not in _model_sessions:
+            tf.logging.info(f'Loading model from: {model_file}')
+            
             # 创建新的图和会话
             graph = tf.Graph()
             sess = tf.compat.v1.Session(graph=graph)
@@ -82,20 +122,25 @@ def get_model_session(model_file):
                 # Restore model variables
                 saver = tf.compat.v1.train.Saver(tf.compat.v1.global_variables(), write_version=tf.compat.v1.train.SaverDef.V1)
                 sess.run([tf.compat.v1.global_variables_initializer(), tf.compat.v1.local_variables_initializer()])
-                saver.restore(sess, model_file)
+                
+                # 尝试加载模型
+                try:
+                    saver.restore(sess, model_file)
+                    tf.logging.info(f'Model successfully loaded from: {model_file}')
+                except Exception as e:
+                    tf.logging.error(f'Failed to load model from {model_file}: {str(e)}')
+                    raise
                 
                 # 保存预处理函数和会话
-                _model_sessions[model_file] = {
+                _model_sessions[cache_key] = {
                     'session': sess,
                     'graph': graph,
                     'input_placeholder': input_image,
                     'output_tensor': generated,
                     'preprocessing_fn': image_preprocessing_fn
                 }
-                
-                tf.logging.info(f'Model loaded: {model_file}')
         
-        return _model_sessions[model_file]
+        return _model_sessions[cache_key]
 
 
 # 最大图片尺寸（长边最大值），超过此尺寸将自动缩放以提高性能
@@ -216,49 +261,65 @@ AVAILABLE_MODELS = [
         'id': 'oil_painting',
         'name': '油画风格',
         'path': 'models/fast-style-model.ckpt-done',
-        'description': '经典印象派油画风格，主体清晰，笔触自然'
+        'description': '经典印象派油画风格，主体清晰，笔触自然',
+        'is_dir': False
+    },
+    {
+        'id': 'impressionist_perfect',
+        'name': '印象派完美版',
+        'path': 'models/impressionist_perfect',
+        'description': '优化的印象派风格，效果更佳',
+        'is_dir': True,
+        'checkpoint_file': 'fast-style-model.ckpt-0'  # 目录中的检查点文件
     },
     {
         'id': 'cubist',
         'name': 'Cubist (立体主义)',
         'path': 'models/cubist.ckpt-done',
-        'description': '几何形状、多角度视角'
+        'description': '几何形状、多角度视角',
+        'is_dir': False
     },
     {
         'id': 'denoised_starry',
         'name': 'Denoised Starry (去噪星空)',
         'path': 'models/denoised_starry.ckpt-done',
-        'description': '星空风格，去噪处理'
+        'description': '星空风格，去噪处理',
+        'is_dir': False
     },
     {
         'id': 'feathers',
         'name': 'Feathers (羽毛)',
         'path': 'models/feathers.ckpt-done',
-        'description': '羽毛纹理风格'
+        'description': '羽毛纹理风格',
+        'is_dir': False
     },
     {
         'id': 'mosaic',
         'name': 'Mosaic (马赛克)',
         'path': 'models/mosaic.ckpt-done',
-        'description': '马赛克拼贴风格'
+        'description': '马赛克拼贴风格',
+        'is_dir': False
     },
     {
         'id': 'scream',
         'name': 'Scream (呐喊)',
         'path': 'models/scream.ckpt-done',
-        'description': '表现主义风格，灵感来自蒙克的《呐喊》'
+        'description': '表现主义风格，灵感来自蒙克的《呐喊》',
+        'is_dir': False
     },
     {
         'id': 'udnie',
         'name': 'Udnie',
         'path': 'models/udnie.ckpt-done',
-        'description': '抽象艺术风格'
+        'description': '抽象艺术风格',
+        'is_dir': False
     },
     {
         'id': 'wave',
         'name': 'Wave (海浪)',
         'path': 'models/wave.ckpt-done',
-        'description': '海浪纹理风格，灵感来自日本浮世绘'
+        'description': '海浪纹理风格，灵感来自日本浮世绘',
+        'is_dir': False
     },
 ]
 
@@ -266,27 +327,85 @@ AVAILABLE_MODELS = [
 def get_available_models():
     """获取所有可用模型（过滤掉不存在的模型，使用绝对路径）"""
     available = []
+    base_path = get_base_path()
+    
     for model_info in AVAILABLE_MODELS:
         # 将相对路径转换为绝对路径（相对于exe所在目录）
         relative_path = model_info['path']
         absolute_path = get_relative_path(relative_path)
         
-        # 检查文件是否存在（支持.ckpt-done文件和目录）
-        if os.path.exists(absolute_path):
+        # 检查模型是否存在
+        model_exists = False
+        
+        if model_info.get('is_dir', False):
+            # 目录形式的模型（如 impressionist_perfect）
+            if os.path.isdir(absolute_path):
+                # 检查目录中是否有检查点文件
+                checkpoint_file = model_info.get('checkpoint_file', 'fast-style-model.ckpt-0')
+                checkpoint_path = os.path.join(absolute_path, checkpoint_file)
+                if os.path.exists(checkpoint_path):
+                    model_exists = True
+                    # 使用目录路径作为模型路径（加载时会自动查找检查点文件）
+                    absolute_path = absolute_path
+        else:
+            # 文件形式的模型（.ckpt-done文件）
+            if os.path.isfile(absolute_path):
+                model_exists = True
+        
+        if model_exists:
             # 创建副本并更新路径为绝对路径
             model_copy = model_info.copy()
             model_copy['path'] = absolute_path
+            # 移除内部使用的字段
+            model_copy.pop('is_dir', None)
+            model_copy.pop('checkpoint_file', None)
             available.append(model_copy)
+            tf.logging.info(f'Found model: {model_info["id"]} at {absolute_path}')
+        else:
+            tf.logging.warning(f'Model not found: {model_info["id"]} at {absolute_path}')
+    
+    tf.logging.info(f'Total available models: {len(available)}')
     return available
 
 
 def get_model_path(model_id):
-    """根据模型ID获取模型路径（返回绝对路径）"""
+    """
+    根据模型ID获取模型路径（返回绝对路径，用于saver.restore）
+    返回的路径应该是检查点文件的基础路径（不含扩展名）
+    例如: /path/to/fast-style-model.ckpt-done -> /path/to/fast-style-model.ckpt
+    """
     for model_info in AVAILABLE_MODELS:
         if model_info['id'] == model_id:
             relative_path = model_info['path']
             absolute_path = get_relative_path(relative_path)
-            if os.path.exists(absolute_path):
-                return absolute_path
+            
+            # 检查模型是否存在
+            if model_info.get('is_dir', False):
+                # 目录形式的模型（如 impressionist_perfect）
+                if os.path.isdir(absolute_path):
+                    checkpoint_file = model_info.get('checkpoint_file', 'fast-style-model.ckpt-0')
+                    checkpoint_path = os.path.join(absolute_path, checkpoint_file)
+                    if os.path.exists(checkpoint_path):
+                        # 返回检查点文件路径（不含扩展名，用于saver.restore）
+                        # 例如: /path/to/impressionist_perfect/fast-style-model.ckpt-0
+                        # 返回: /path/to/impressionist_perfect/fast-style-model.ckpt-0 (去掉.ckpt-0的.ckpt部分)
+                        # 实际上saver.restore需要完整路径，但TensorFlow会自动查找.meta等文件
+                        base_path = checkpoint_path.rsplit('.ckpt', 1)[0]  # 移除.ckpt-0的.ckpt部分
+                        tf.logging.info(f'Model path (directory): {base_path}')
+                        return base_path
+            else:
+                # 文件形式的模型（.ckpt-done文件）
+                if os.path.isfile(absolute_path):
+                    if absolute_path.endswith('.ckpt-done'):
+                        # 转换为.ckpt路径（saver.restore会自动查找.meta等文件）
+                        ckpt_path = absolute_path[:-5]  # 移除-done后缀
+                        tf.logging.info(f'Model path (file): {ckpt_path}')
+                        return ckpt_path
+                    else:
+                        # 已经是.ckpt格式
+                        tf.logging.info(f'Model path (direct): {absolute_path}')
+                        return absolute_path
+    
+    tf.logging.warning(f'Model not found: {model_id}')
     return None
 
